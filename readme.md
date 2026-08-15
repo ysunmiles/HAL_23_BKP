@@ -1,16 +1,19 @@
-# HAL_2_OLED
+# HAL_23_BKP
 
 ## 简介
 
-本项目基于 STM32F103 系列 MCU 和 STM32 HAL 库，演示了通过软件 I2C 控制 OLED 屏幕的显示。
-主程序在 OLED 上输出字符串，并使用 STM32CubeMX 生成的 CMake 构建配置。
+本项目基于 STM32F103 系列 MCU 和 STM32 HAL 库，演示了 RTC 备份寄存器（Backup Data Register）的读写操作。
+项目通过 OLED 屏幕实时显示 RTC 备份寄存器 DR1 的数值，并提供按钮中断写入功能，使用 STM32CubeMX 生成的 CMake 构建配置。
 
 ## 主要功能
 
 - 初始化并使用 STM32 HAL 驱动 STM32F103 MCU
-- 软件 I2C 方式驱动 OLED 显示屏（PB8=SCL，PB9=SDA）
-- OLED 清屏、显示字符、显示字符串、显示二进制/十进制/十六进制数、显示浮点数、显示数组
-- 使用 STM32CubeMX 生成的 Cube HAL 驱动代码与自定义 OLED 模块组合
+- 配置 RTC 和备份寄存器，实现数据长期保存功能
+- 通过软件 I2C 方式驱动 OLED 显示屏（PB8=SCL，PB9=SDA）
+- 实时读取和显示 RTC_BKP_DR1 中的数值（16进制格式显示）
+- 外部按钮中断触发，将指定值（0x0312）写入 RTC 备份寄存器
+- 演示 RTC 备份寄存器在系统复位、掉电情况下的数据保留特性
+- OLED 清屏、显示字符、显示字符串、显示多种数值格式等功能
 
 ## 关键文件
 
@@ -36,7 +39,7 @@
 推荐使用 VS Code 的 CMake 工具或命令行：
 
 ```bash
-cd d:/Electronics/HAL_Projects/HAL_2_OLED
+cd d:/Electronics/HAL_Projects/HAL_23_BKP
 cmake --preset Debug
 cmake --build --preset Debug
 ```
@@ -50,8 +53,21 @@ cmake --build --preset Debug
 
 - 目标 MCU：STM32F103 系列
 - OLED 使用软件 I2C 模拟，默认引脚：
-  - `PB8`：SCL
-  - `PB9`：SDA
+  - `PB8`：I2C SCL
+  - `PB9`：I2C SDA
+- RTC 时钟源：LSI（内部低速时钟，32.768 kHz）
+- 外部按钮：`PA8`（用于触发中断，写入备份寄存器）
+
+## 工作原理
+
+1. **RTC 初始化**：配置 RTC 和备份寄存器
+2. **主循环**：
+   - 每 500ms 读取一次 RTC_BKP_DR1 寄存器值
+   - 以 16 进制格式在 OLED 屏幕显示该值
+3. **按钮中断**：
+   - 按下按钮时触发外部中断
+   - 在中断服务程序中写入值 0x0312 到 RTC_BKP_DR1
+4. **掉电保护**：数据存储在 RTC 备份寄存器中，系统复位或掉电后数据仍保留
 
 ## 许可
 
